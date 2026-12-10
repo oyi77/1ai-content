@@ -26,7 +26,9 @@ root_env = os.path.join(PROJECT_ROOT, '.env')
 if os.path.exists(root_env):
     _load_dotenv(root_env)
 os.chdir(SERVICES_DIR)
-_load_dotenv(os.path.join(SERVICES_DIR, '.env'))
+service_env = os.path.join(SERVICES_DIR, '.env')
+if os.path.exists(service_env):
+    _load_dotenv(service_env)
 
 print(f"PINTEREST_COOKIES loaded: {len(os.environ.get('PINTEREST_COOKIES',''))} chars")
 print(f"PINTEREST_CSRF loaded: {len(os.environ.get('PINTEREST_CSRF',''))} chars")
