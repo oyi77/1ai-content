@@ -3,8 +3,8 @@ const path = require("path");
 module.exports = {
   apps: [{
     name: "1ai-content",
-    script: "./node_modules/.bin/tsx",
-    args: "src/index.ts",
+    script: "node",
+    args: "--import tsx --import dotenv/config --no-warnings src/index-pm2.ts",
     cwd: __dirname,
     interpreter: "none",
     exec_mode: "fork",
