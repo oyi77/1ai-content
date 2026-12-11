@@ -62,7 +62,7 @@ export class PostAutomationService {
     try {
       const adapterResult = await getPostBridgeAccountsViaAdapter();
       if (adapterResult !== null) {
-        return adapterResult;
+        return adapterResult as SocialAccount[];
       }
     } catch (err) {
       logger.warn('Shared adapter getAccounts failed, falling back:', (err as Error).message);
@@ -200,7 +200,13 @@ export class PostAutomationService {
         scheduledAt: params.scheduledAt,
       });
       if (adapterResult !== null) {
-        return adapterResult.map(r => ({
+        return adapterResult.map((r: {
+          success: boolean;
+          postId?: string;
+          postUrl?: string;
+          platform: string;
+          error?: string;
+        }) => ({
           success: r.success,
           postId: r.postId,
           postUrl: r.postUrl,

@@ -31,13 +31,13 @@ describe('shared-ai-pipeline.service', () => {
 
   it('pipelineGenerate returns result on success', async () => {
     mockGenerate.mockResolvedValueOnce({
-      content: 'response text',
+      text: 'response text',
       model: 'auto/pro-fast',
       usage: { promptTokens: 10, completionTokens: 5 },
     });
     const result = await pipelineGenerate('hello');
     expect(result).not.toBeNull();
-    expect(result!.content).toBe('response text');
+    expect(result!.text).toBe('response text');
     expect(result!.model).toBe('auto/pro-fast');
   });
 

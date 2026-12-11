@@ -542,7 +542,7 @@ describe("VideoGenerationService", () => {
         promptGeneration: { provider: "groq", model: "llama-3.3-70b-versatile" },
       });
       mockPipelineGenerate.mockResolvedValue({
-        content: "Pipeline generated prompt",
+        text: "Pipeline generated prompt",
         model: "pipeline-model",
         usage: { promptTokens: 5, completionTokens: 10 },
       });

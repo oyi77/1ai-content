@@ -1,14 +1,31 @@
 import { getConfig } from '@/config/env';
 import { logger } from '@/utils/logger';
-import type { PostBridgePlatformAdapter } from '@1ai/platform-adapters';
+type PostBridgeAdapter = {
+  publishToMultiple(params: {
+    caption: string;
+    mediaUrl?: string;
+    socialAccountIds: number[];
+    scheduledAt?: Date;
+  }): Promise<Array<{
+    success: boolean;
+    postId?: string;
+    postUrl?: string;
+    platform: string;
+    error?: string;
+  }> | null>;
+  getAccounts(): Promise<unknown>;
+  healthCheck(): Promise<unknown>;
+};
 
-let adapterInstance: PostBridgePlatformAdapter | null = null;
+let adapterInstance: PostBridgeAdapter | null = null;
 
 async function getAdapter() {
   if (adapterInstance) return adapterInstance;
 
   try {
-    const { PostBridgePlatformAdapter } = await import('@1ai/platform-adapters');
+    const adapterModule = await import('@1ai/platform-adapters') as any;
+    const PostBridgePlatformAdapter = adapterModule.PostBridgePlatformAdapter;
+    if (!PostBridgePlatformAdapter) return null;
     const config = getConfig();
     adapterInstance = new PostBridgePlatformAdapter({
       apiKey: config.POSTBRIDGE_API_KEY || '',

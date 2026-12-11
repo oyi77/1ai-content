@@ -112,11 +112,11 @@ run_build() {
         log_warning "Skipping build"
         return 0
     fi
-    # The production entrypoint runs the TypeScript source through tsx, so
-    # the admin UI is the only production build artifact that must exist.
+    log_info "Building bot TS (tsc compile check)..."
+    (cd "$REPO_ROOT" && npm run build)
     log_info "Building admin-ui (vite -> admin-ui/dist/)..."
     (cd "$REPO_ROOT/admin-ui" && npm run build)
-    log_success "Admin UI build completed"
+    log_success "Build completed"
 }
 
 # =============================================================================

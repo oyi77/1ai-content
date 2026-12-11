@@ -278,14 +278,14 @@ export class AIPromptOptimizer {
         maxTokens: 512,
         temperature: 0.7,
       });
-      if (pipelineResult && pipelineResult.content.trim().length > 10) {
-        const text = pipelineResult.content.trim();
+      if (pipelineResult && pipelineResult.text.trim().length > 10) {
+        const text = pipelineResult.text.trim();
         trackTokens({
           provider: 'pipeline',
           model: pipelineResult.model,
           service: 'prompt_optimizer',
-          promptTokens: pipelineResult.usage.promptTokens,
-          completionTokens: pipelineResult.usage.completionTokens,
+          promptTokens: pipelineResult.usage?.promptTokens ?? 0,
+          completionTokens: pipelineResult.usage?.completionTokens ?? 0,
         }).catch((err) => logger.warn('Prompt optimizer tracking failed', { error: (err as Error).message }));
         logger.info('[AIPromptOptimizer] Shared pipeline succeeded', { model: pipelineResult.model });
         await saveToCache(cacheKey, text);

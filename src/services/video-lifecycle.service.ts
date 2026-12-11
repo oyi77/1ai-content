@@ -31,9 +31,9 @@ async function callLLMForText(
     temperature: 0.7,
     maxTokens: 1024,
   });
-  if (pipelineResult && pipelineResult.content.trim()) {
-    trackTokens({ provider: 'pipeline', model: pipelineResult.model, service: 'storyboard', promptTokens: pipelineResult.usage.promptTokens, completionTokens: pipelineResult.usage.completionTokens }).catch(() => {});
-    return pipelineResult.content.trim();
+  if (pipelineResult && pipelineResult.text.trim()) {
+    trackTokens({ provider: 'pipeline', model: pipelineResult.model, service: 'storyboard', promptTokens: pipelineResult.usage?.promptTokens ?? 0, completionTokens: pipelineResult.usage?.completionTokens ?? 0 }).catch(() => {});
+    return pipelineResult.text.trim();
   }
   const config = getConfig();
   if (providerConfig.provider === 'groq') {

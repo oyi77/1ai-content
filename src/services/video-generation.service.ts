@@ -571,9 +571,9 @@ async function callLLMForPromptGen(prompt: string, cfg: AITaskProvider): Promise
     temperature: 0.8,
     maxTokens: 256,
   });
-  if (pipelineResult && pipelineResult.content.trim()) {
-    trackTokens({ provider: 'pipeline', model: pipelineResult.model, service: 'prompt_generation', promptTokens: pipelineResult.usage.promptTokens, completionTokens: pipelineResult.usage.completionTokens }).catch(() => {});
-    return pipelineResult.content.trim();
+  if (pipelineResult && pipelineResult.text.trim()) {
+    trackTokens({ provider: 'pipeline', model: pipelineResult.model, service: 'prompt_generation', promptTokens: pipelineResult.usage?.promptTokens ?? 0, completionTokens: pipelineResult.usage?.completionTokens ?? 0 }).catch(() => {});
+    return pipelineResult.text.trim();
   }
 
   const config = getConfig();
