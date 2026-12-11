@@ -103,11 +103,11 @@ check_http() {
     
     if [ "$RESPONSE" = "$expected_code" ]; then
         log_success "$name is healthy (HTTP $RESPONSE)"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "$name failed (HTTP $RESPONSE, expected $expected_code)"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -121,7 +121,7 @@ check_http_auth() {
 
     if [ -z "$HEALTH_TOKEN" ]; then
         log_warning "$name skipped — could not compute admin token (node/dotenv missing?)"
-        ((WARNINGS++))
+        WARNINGS=$((WARNINGS + 1))
         return 0
     fi
 
@@ -129,11 +129,11 @@ check_http_auth() {
 
     if [ "$RESPONSE" = "$expected_code" ]; then
         log_success "$name is healthy (HTTP $RESPONSE)"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "$name failed (HTTP $RESPONSE, expected $expected_code)"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -147,11 +147,11 @@ check_port() {
     
     if nc -z -w $TIMEOUT "$host" "$port" 2>/dev/null; then
         log_success "$name is reachable"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "$name is not reachable"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -165,11 +165,11 @@ check_command() {
     if command -v "$cmd" &> /dev/null; then
         local version=$($cmd --version 2>&1 | head -1)
         log_success "$name is installed ($version)"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "$name is not installed"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -182,11 +182,11 @@ check_process() {
     
     if pgrep -x "$process" > /dev/null; then
         log_success "$name is running"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "$name is not running"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -200,11 +200,11 @@ check_disk_space() {
     
     if [ "$USAGE" -lt "$threshold" ]; then
         log_success "Disk usage is at ${USAGE}%"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "Disk usage is at ${USAGE}% (threshold: ${threshold}%)"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -225,11 +225,11 @@ check_memory() {
     
     if [ "$USAGE" -lt "$threshold" ]; then
         log_success "Memory usage is at ${USAGE}%"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
         return 0
     else
         log_error "Memory usage is at ${USAGE}% (threshold: ${threshold}%)"
-        ((FAILED++))
+        FAILED=$((FAILED + 1))
         return 1
     fi
 }
@@ -256,7 +256,6 @@ echo ""
 # Port checks
 echo -e "${BLUE}--- Port Checks ---${NC}"
 check_port "localhost" "3002" "Bot API"
-check_port "localhost" "8767" "Media API (Python)"
 check_port "localhost" "5432" "PostgreSQL"
 check_port "localhost" "6379" "Redis"
 echo ""
@@ -264,6 +263,9 @@ echo ""
 # HTTP endpoint checks
 echo -e "${BLUE}--- HTTP Endpoint Checks ---${NC}"
 check_http "/health" "Health Endpoint"
+check_http "/api/health" "API Health Alias"
+check_http "/app/" "Customer SPA"
+check_http "/app/mini" "Telegram Mini App"
 check_http_auth "/health/db" "Database Health"
 check_http_auth "/health/queue" "Queue Health"
 echo ""
@@ -276,20 +278,20 @@ if [ -n "$CHECK_EXTERNAL" ]; then
     AI_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time $TIMEOUT "${GEMINIGEN_API_URL:-https://api.geminigen.ai}/health" 2>/dev/null || echo "000")
     if [ "$AI_STATUS" = "200" ]; then
         log_success "AI API (GeminiGen) is healthy"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
     else
         log_warning "AI API (GeminiGen) returned HTTP $AI_STATUS"
-        ((WARNINGS++))
+        WARNINGS=$((WARNINGS + 1))
     fi
     
     # Check Payment Gateway
     PAYMENT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time $TIMEOUT "https://api.midtrans.com/v2/ping" 2>/dev/null || echo "000")
     if [ "$PAYMENT_STATUS" = "200" ] || [ "$PAYMENT_STATUS" = "401" ]; then
         log_success "Payment Gateway (Midtrans) is reachable"
-        ((PASSED++))
+        PASSED=$((PASSED + 1))
     else
         log_warning "Payment Gateway (Midtrans) returned HTTP $PAYMENT_STATUS"
-        ((WARNINGS++))
+        WARNINGS=$((WARNINGS + 1))
     fi
     
     echo ""

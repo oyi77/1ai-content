@@ -29,14 +29,14 @@ const adminCheck = async (request: FastifyRequest, reply: FastifyReply): Promise
  */
 export async function healthCheckRoutes(server: FastifyInstance): Promise<void> {
   // Basic health check (public — required for load balancers)
-  server.get('/health', async () => {
-    return {
-      status: 'healthy',
-      version: process.env.npm_package_version || '3.0.0', // npm_package_version is injected by npm, not in AppConfig
-      timestamp: new Date().toISOString(),
-      environment: getConfig().NODE_ENV,
-    };
+  const basicHealth = async () => ({
+    status: 'healthy',
+    version: process.env.npm_package_version || '3.0.0', // npm_package_version is injected by npm, not in AppConfig
+    timestamp: new Date().toISOString(),
+    environment: getConfig().NODE_ENV,
   });
+  server.get('/health', basicHealth);
+  server.get('/api/health', basicHealth);
 
   // Database health check
   server.get('/health/db', { preHandler: [adminCheck] }, async () => {

@@ -3,11 +3,10 @@
 # 1AI-CONTENT — DEPLOYMENT SCRIPT
 # =============================================================================
 # Real runtime model (see AGENTS.md):
-#   - Bot TS   : PM2 app `1ai-content`, port :3002
-#   - Media API: systemd unit `1ai-content.service`, port :8767 (loopback)
+#   - App      : systemd unit `1ai-content.service`, port :3002
 #   - Frontend : static admin-ui/dist served by the bot
-# This script builds everything, then reloads the two supervisors and verifies
-# with scripts/health-check.sh. It intentionally does NOT do docker/k8s/git tag.
+# This script builds the admin UI, restarts the systemd app, and verifies with
+# scripts/health-check.sh. It intentionally does NOT do docker/k8s/git tag.
 # =============================================================================
 
 set -euo pipefail
@@ -113,11 +112,11 @@ run_build() {
         log_warning "Skipping build"
         return 0
     fi
-    log_info "Building bot TS (tsc -> dist/)..."
-    (cd "$REPO_ROOT" && npm run build)
+    # The production entrypoint runs the TypeScript source through tsx, so
+    # the admin UI is the only production build artifact that must exist.
     log_info "Building admin-ui (vite -> admin-ui/dist/)..."
     (cd "$REPO_ROOT/admin-ui" && npm run build)
-    log_success "Build completed"
+    log_success "Admin UI build completed"
 }
 
 # =============================================================================
@@ -127,22 +126,17 @@ run_build() {
 deploy_production() {
     log_info "Deploying to PRODUCTION..."
 
-    # 1. Bot TS via PM2 (app `1ai-content`, :3002)
-    if command -v pm2 &>/dev/null; then
-        log_info "Reloading PM2 app 1ai-content..."
-        pm2 reload 1ai-content --update-env || pm2 restart 1ai-content --update-env
-        pm2 save || true
-    else
-        log_warning "pm2 not found — skipping bot reload (dev only)"
+    # 1. App via systemd (unit `1ai-content.service`, :3002)
+    if ! command -v systemctl &>/dev/null; then
+        log_error "systemd not found; 1ai-content is managed by systemd"
+        exit 1
     fi
-
-    # 2. Media API via systemd (unit `1ai-content.service`, :8767)
-    if command -v systemctl &>/dev/null && systemctl list-unit-files | grep -q '^1ai-content.service'; then
-        log_info "Restarting systemd unit 1ai-content.service (media-api)..."
-        sudo systemctl restart 1ai-content.service
-    else
-        log_warning "systemd unit 1ai-content.service not found — skipping media-api restart (dev only)"
+    if ! systemctl list-unit-files | grep -q '^1ai-content.service'; then
+        log_error "systemd unit 1ai-content.service not found"
+        exit 1
     fi
+    log_info "Restarting systemd unit 1ai-content.service..."
+    sudo systemctl restart 1ai-content.service
 
     log_success "Production deployment completed"
 }
