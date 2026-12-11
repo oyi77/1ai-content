@@ -130,6 +130,17 @@ export async function pageRoutes(server: FastifyInstance): Promise<void> {
     return reply.status(404).send({ error: "Dashboard not found" });
   });
 
+  // ── Customer SPA fallback ──
+  // /app/* is the customer namespace; /app/mini is served above as a
+  // static page. Anything else under /app falls back to the built SPA.
+  server.get("/app/*", async (_request, reply) => {
+    const indexPath = path.join(process.cwd(), "admin-ui", "dist", "index.html");
+    if (!fs.existsSync(indexPath)) {
+      return reply.status(404).send({ error: "Customer app build missing" });
+    }
+    return reply.type("text/html").send(fs.readFileSync(indexPath, "utf-8"));
+  });
+
   // ── Service Worker ──
   server.get("/sw.js", async (_request, reply) => {
     const swPath = path.join(process.cwd(), "public", "sw.js");
