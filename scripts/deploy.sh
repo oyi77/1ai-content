@@ -131,7 +131,7 @@ deploy_production() {
         log_error "systemd not found; 1ai-content is managed by systemd"
         exit 1
     fi
-    if ! systemctl list-unit-files | grep -q '^1ai-content.service'; then
+    if ! systemctl cat 1ai-content.service >/dev/null 2>&1; then
         log_error "systemd unit 1ai-content.service not found"
         exit 1
     fi
@@ -166,7 +166,10 @@ case $ENVIRONMENT in
         run_build
         deploy_production
         log_info "Running health checks..."
-        (cd "$REPO_ROOT" && bash scripts/health-check.sh) || log_error "Health check reported failures"
+        if ! (cd "$REPO_ROOT" && bash scripts/health-check.sh); then
+            log_error "Health check reported failures"
+            exit 1
+        fi
         ;;
 esac
 

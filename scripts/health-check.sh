@@ -240,6 +240,14 @@ check_memory() {
 
 print_header
 
+# Give systemd a few seconds to finish boot before probing.
+for _ in $(seq 1 30); do
+    if curl -fsS --max-time 2 "${API_URL}/health" >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+done
+
 # System checks
 echo -e "${BLUE}--- System Checks ---${NC}"
 check_disk_space 80
