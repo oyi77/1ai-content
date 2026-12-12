@@ -150,37 +150,29 @@ backup_redis() {
     # Create backup directory if not exists
     mkdir -p "$BACKUP_DIR"
     
-    # Trigger Redis BGSAVE
+    # Prefer a server-side RDB transfer so the backup does not need read access
+    # to Redis's protected dump directory.
+    local redis_args=(-h "$REDIS_HOST" -p "$REDIS_PORT")
     if [ -n "$REDIS_PASSWORD" ]; then
-        redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -a "$REDIS_PASSWORD" BGSAVE
-    else
-        redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" BGSAVE
+      redis_args+=(-a "$REDIS_PASSWORD" --no-auth-warning)
     fi
-    
-    # Wait for BGSAVE to complete
-    log_info "Waiting for Redis BGSAVE to complete..."
-    sleep 5
-    
-    # Copy RDB file
-    REDIS_DIR=$(redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" CONFIG GET dir | tail -1)
-    REDIS_RDB=$(redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" CONFIG GET dbfilename | tail -1)
-    
-    if cp "$REDIS_DIR/$REDIS_RDB" "$BACKUP_FILE"; then
-        log_success "Redis backup completed: $BACKUP_FILE"
-        return 0
-    else
-        log_error "Redis backup failed"
-        return 1
+
+    if redis-cli "${redis_args[@]}" --rdb "$BACKUP_FILE" >/dev/null 2>&1; then
+      log_success "Redis backup completed: $BACKUP_FILE"
+      return 0
     fi
+
+    log_error "Redis backup failed: redis-cli --rdb could not write $BACKUP_FILE"
+    return 1
 }
 
 upload_to_s3() {
     log_info "Uploading backups to S3..."
     
     if ! command -v aws &> /dev/null; then
-        log_warning "AWS CLI not found, skipping S3 upload"
-        return 1
-    fi
+          log_warning "AWS CLI not found, skipping S3 upload (local backup remains valid)"
+          return 0
+        fi
     
     S3_PATH="s3://$S3_BUCKET/backups/$(date +%Y/%m/%d)"
     
