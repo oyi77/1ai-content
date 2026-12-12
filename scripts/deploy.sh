@@ -103,7 +103,8 @@ run_tests() {
     log_info "Running jest (bot TS)..."
     (cd "$REPO_ROOT" && npm test)
     log_info "Running pytest (media-api)..."
-    (cd "$REPO_ROOT/services" && python3 -m pytest tests/test_api_health.py test_reka.py -q)
+    # test_reka.py is a manual OmniRoute integration script, not a pytest test.
+    (cd "$REPO_ROOT/services" && python3 -m pytest tests/test_api_health.py -q)
     log_success "All tests passed"
 }
 
