@@ -33,3 +33,9 @@ if (!process.env.ADMIN_PASSWORD) {
 if (!process.env.NODE_ENV) {
   process.env.NODE_ENV = 'test';
 }
+// Jest always runs as test env — .env carries NODE_ENV=production for the
+// systemd unit, and production guards (webhook secrets, HTTPS) must not
+// leak into unit tests. This line intentionally overrides dotenv.
+if (process.env.JEST_WORKER_ID) {
+  process.env.NODE_ENV = 'test';
+}

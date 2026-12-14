@@ -72,7 +72,39 @@ async function main() {
 
     const { ecosystemRoutes } = await import("@/routes/ecosystem");
     await app.register(ecosystemRoutes);
-    logger.info("✅ All routes registered");
+
+    // Reverse proxy /api/py/* -> Python media API (:8767)
+    const { default: fastifyHttpProxy } = await import("@fastify/http-proxy");
+    await app.register(fastifyHttpProxy, {
+      upstream: "http://127.0.0.1:8767",
+      prefix: "/api/py",
+      rewritePrefix: "/",
+      http: {},
+      preHandler(request: any, _reply: any, done: any) {
+        request.raw.setTimeout(180_000);
+        done();
+      },
+    });
+    logger.info("🔄 /api/py reverse proxy registered");
+
+    // SPA static assets + /public (parity with src/index.ts)
+    const fastifyStatic = (await import("@fastify/static")).default;
+    await app.register(fastifyStatic, {
+      root: path.join(process.cwd(), "admin-ui", "dist", "assets"),
+      prefix: "/assets/",
+      cacheControl: true,
+      maxAge: "1h",
+      decorateReply: false,
+      wildcard: true,
+    });
+    await app.register(fastifyStatic, {
+      root: path.join(process.cwd(), "public"),
+      prefix: "/public/",
+      cacheControl: true,
+      maxAge: "1h",
+      decorateReply: false,
+    });
+    logger.info("🏠 SPA assets + /public registered");
 
     // Start Fastify server
     logger.info(`🌐 Starting HTTP server on port ${port}...`);

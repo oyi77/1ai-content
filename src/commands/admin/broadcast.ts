@@ -100,9 +100,10 @@ export async function adminBroadcastCommand(ctx: BotContext): Promise<void> {
       }
       
       if (filters.region) {
-        // For simplicity, we'll assume region is stored in language or we'll skip this filter for now
-        // In a real implementation, you'd have a region field or check timezone/language
-        logger.warn('Region filter is not implemented yet, ignoring');
+        // Region is approximated by the user's interface language — the schema
+        // has no country column. ponytail: swap to a real country field if geo
+        // targeting is needed; language covers the current audience split.
+        whereClause.language = filters.region.toLowerCase();
       }
       
       if (filters.activeSince) {
