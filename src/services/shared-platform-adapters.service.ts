@@ -23,7 +23,10 @@ async function getAdapter() {
   if (adapterInstance) return adapterInstance;
 
   try {
-    const adapterModule = await import('@1ai/platform-adapters') as any;
+    // Variable specifier: optional private workspace package, resolved at
+    // runtime only. tsc must not require it to exist.
+    const optionalPackage = '@1ai/platform-adapters';
+    const adapterModule = await import(optionalPackage) as any;
     const PostBridgePlatformAdapter = adapterModule.PostBridgePlatformAdapter;
     if (!PostBridgePlatformAdapter) return null;
     const config = getConfig();

@@ -52,8 +52,6 @@
     "npm": ">=10.0.0"
   },
   "dependencies": {
-    "@1ai/ai-pipeline": "file:../1ai/packages/ai-pipeline",
-    "@1ai/platform-adapters": "file:../1ai/packages/platform-adapters",
     "@fastify/cookie": "^11.1.2",
     "@fastify/formbody": "^8.0.2",
     "@fastify/http-proxy": "^11.6.0",
@@ -80,6 +78,7 @@
     "lodash": "^4.17.21",
     "mime-types": "^2.1.35",
     "node-cron": "^4.2.1",
+    "nodemailer": "^6.10.1",
     "rate-limiter-flexible": "^4.0.1",
     "telegraf": "^4.15.0",
     "uuid": "^9.0.0",
@@ -96,6 +95,7 @@
     "@types/lodash": "^4.14.0",
     "@types/mime-types": "^2.1.0",
     "@types/node": "^20.19.43",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.0",
     "@types/uuid": "^9.0.0",
     "@typescript-eslint/eslint-plugin": "^6.0.0",
