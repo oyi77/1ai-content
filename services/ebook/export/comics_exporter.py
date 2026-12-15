@@ -94,5 +94,7 @@ class ComicsExporter:
             pdf.output(str(output_path))
         except ImportError:
             logger.warning("fpdf2 not installed, saving PDF as ZIP of PNGs fallback")
-            self._export_cbz(pages, output_path.with_suffix(".cbz"))
+            # Return the artifact that actually exists so callers never point
+            # at a missing .pdf.
+            return self._export_cbz(pages, output_path.with_suffix(".cbz"))
         return output_path

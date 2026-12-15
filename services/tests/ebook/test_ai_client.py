@@ -51,11 +51,14 @@ def test_retry_on_rate_limit():
 
 def test_timeout_raises_error():
     from services.ebook.ai_client import OmnirouteClient
+    import httpx
     import openai
 
     client = OmnirouteClient(base_url="http://localhost:20128/v1", timeout=1)
     with patch.object(client.client, "chat") as mock_chat:
-        mock_chat.completions.create.side_effect = openai.APITimeoutError("Timeout")
+        mock_chat.completions.create.side_effect = openai.APITimeoutError(
+            request=httpx.Request("POST", "http://localhost:20128/v1/chat/completions")
+        )
         with pytest.raises(openai.APITimeoutError):
             client.generate_text("test")
 
