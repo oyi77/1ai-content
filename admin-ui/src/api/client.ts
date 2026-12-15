@@ -1415,3 +1415,54 @@ export interface SearchUserResult {
 export async function searchUsers(query: string): Promise<SearchUserResult[]> {
   return fetchJson<SearchUserResult[]>(`/api/users/search?q=${encodeURIComponent(query)}&limit=10`);
 }
+
+// ── REA Video (competitor reverse-engineering) ─────────────────
+
+export interface ReaSegment { start: number; end: number; text: string }
+export interface ReaHook {
+  text: string; first_3s: string; first_10s: string; score: number;
+  signals: string[]; words_per_second: number;
+}
+export interface ReaPacing {
+  available: boolean; window_seconds?: number; cuts?: number[];
+  cut_count?: number; avg_shot_seconds?: number | null; cuts_per_10s?: number; reason?: string;
+}
+export interface ReaAnalysis {
+  url: string; platform: string; title: string; channel: string; duration: number;
+  views: number; likes: number; upload_date: string; tags: string[]; thumbnail: string;
+  transcript_source: string; transcript_text: string; segments: ReaSegment[];
+  hook: ReaHook; pacing: ReaPacing;
+}
+export interface ReaJob {
+  id: string; status: "queued" | "running" | "done" | "error"; url: string;
+  title?: string; error?: string | null; created_at: number; result?: ReaAnalysis | null;
+}
+export interface ReaIdea { hook: string; angle: string; source: string }
+
+export async function startReaAnalysis(url: string, deep = false, language = "id"): Promise<{ job_id: string; status: string }> {
+  const res = await fetch(`${API_BASE}/api/py/rea/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, deep, language }),
+  });
+  if (!res.ok) throw new Error(`Analyze failed: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchReaJob(id: string): Promise<ReaJob> {
+  return fetchJson<ReaJob>(`/api/py/rea/jobs/${id}`);
+}
+
+export async function fetchReaJobs(): Promise<{ jobs: ReaJob[] }> {
+  return fetchJson<{ jobs: ReaJob[] }>(`/api/py/rea/jobs`);
+}
+
+export async function fetchReaIdeas(topic: string, language = "id", hooks: string[] = [], count = 10): Promise<{ topic: string; ideas: ReaIdea[] }> {
+  const res = await fetch(`${API_BASE}/api/py/rea/ideas`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topic, language, hooks, count }),
+  });
+  if (!res.ok) throw new Error(`Ideas failed: ${res.status}`);
+  return res.json();
+}

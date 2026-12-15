@@ -75,6 +75,7 @@ const categories: SidebarCategory[] = [
       { label: "Prompts", path: "/prompts", type: "react" },
       { label: "A/B Tests", path: "/analytics/ab-tests", type: "react" },
       { label: "Trending Scanner", path: "/analytics/trending", type: "react" },
+      { label: "REA Video Lab", path: "/analytics/rea", type: "react" },
       { label: "Content Calendar", path: "/analytics/calendar", type: "react" },
     ],
   },

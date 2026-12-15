@@ -11,6 +11,7 @@ import Pricing from "./pages/Pricing";
 import Playground from "./pages/Playground";
 import CalendarPage from "./pages/CalendarPage";
 import TrendingPage from "./pages/TrendingPage";
+import ReaPage from "./pages/ReaPage";
 import ABTestsPage from "./pages/ABTestsPage";
 import CarouselPage from "./pages/CarouselPage";
 import RemetaPage from "./pages/RemetaPage";
@@ -57,6 +58,7 @@ export default function AdminApp() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="analytics/calendar" element={<CalendarPage />} />
         <Route path="analytics/trending" element={<TrendingPage />} />
+        <Route path="analytics/rea" element={<ReaPage />} />
         <Route path="analytics/ab-tests" element={<ABTestsPage />} />
         <Route path="analytics/carousel" element={<CarouselPage />} />
         <Route path="analytics/remeta" element={<RemetaPage />} />

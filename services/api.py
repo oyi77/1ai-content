@@ -95,6 +95,7 @@ from services.routers.meme import meme_router
 from services.routers.subtitles import subtitles_router
 from services.routers.screenrec import screenrec_router
 from services.routers.interactive import interactive_router
+from services.routers.rea import rea_router
 from services.ebook.generator import EbookContentGenerator
 
 
@@ -127,6 +128,7 @@ registry.add_router(meme_router)
 registry.add_router(subtitles_router)
 registry.add_router(screenrec_router)
 registry.add_router(interactive_router)
+registry.add_router(rea_router)
 registry.register(EbookContentGenerator(), prefix="/text/ebook")
 
 
