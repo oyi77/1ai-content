@@ -44,6 +44,29 @@ async function main() {
     // Initialize Fastify server
     const app = Fastify({ logger: false });
 
+    // Template engine + cookie/form parsing (admin panel login needs all three)
+    const { default: fastifyView } = await import("@fastify/view");
+    const { default: ejs } = await import("ejs");
+    await app.register(fastifyView, {
+      engine: { ejs },
+      root: path.join(process.cwd(), "src", "views"),
+      viewExt: "ejs",
+    });
+    const { default: fastifyCookie } = await import("@fastify/cookie");
+    await app.register(fastifyCookie);
+    const { default: fastifyFormbody } = await import("@fastify/formbody");
+    await app.register(fastifyFormbody);
+
+    // Admin SPA dist (registered before routes so reply.sendFile exists)
+    const fastifyStatic = (await import("@fastify/static")).default;
+    await app.register(fastifyStatic, {
+      root: path.join(process.cwd(), "admin-ui", "dist"),
+      prefix: "/admin/",
+      cacheControl: true,
+      maxAge: 0,
+      wildcard: false,
+    });
+
     // Register routes using dynamic imports
     logger.info("🌐 Registering routes...");
     const { healthCheckRoutes } = await import("@/routes/health");
@@ -88,7 +111,6 @@ async function main() {
     logger.info("🔄 /api/py reverse proxy registered");
 
     // SPA static assets + /public (parity with src/index.ts)
-    const fastifyStatic = (await import("@fastify/static")).default;
     await app.register(fastifyStatic, {
       root: path.join(process.cwd(), "admin-ui", "dist", "assets"),
       prefix: "/assets/",
