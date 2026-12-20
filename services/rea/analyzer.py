@@ -4,10 +4,7 @@ Turns a competitor video into structured creative intelligence:
 metadata, transcript segments, the opening hook, pacing (scene cuts),
 and reusable hook templates. No API keys required; transcript comes from
 YouTube's own caption tracks and pacing from ffmpeg scene detection.
-
-Ponytail: scene detection downloads only the first N seconds at <=480p and
-skips gracefully when ffmpeg/yt-dlp cannot fetch. Add Whisper transcription
-when an audio-transcription provider is configured.
+Includes faster-whisper local audio transcription fallback.
 """
 
 from __future__ import annotations
@@ -91,7 +88,6 @@ def _platform(url: str) -> str:
 
 
 def fetch_metadata(url: str) -> dict:
-    """yt-dlp metadata only (no download)."""
     proc = _run([YT_DLP, "-J", "--no-warnings", "--no-playlist", url], timeout=60)
     if proc.returncode != 0:
         raise RuntimeError(f"yt-dlp metadata failed: {proc.stderr.strip()[:300]}")
@@ -99,7 +95,6 @@ def fetch_metadata(url: str) -> dict:
 
 
 def _pick_caption(meta: dict) -> tuple[str, str] | None:
-    """Return (source, url) of the best caption track: manual first, then auto."""
     for source, key in (("manual", "subtitles"), ("auto", "automatic_captions")):
         tracks = meta.get(key) or {}
         for lang in ("id", "en", "en-US", "en-GB"):
@@ -150,17 +145,52 @@ def parse_json3(text: str) -> list[Segment]:
     return segs
 
 
-def fetch_transcript(meta: dict) -> tuple[str, list[Segment]]:
-    picked = _pick_caption(meta)
-    if not picked:
-        return "none", []
-    source, url = picked
+def transcribe_audio_whisper(url: str, language: str = "id") -> list[Segment]:
+    """Fallback audio transcription using faster-whisper."""
+    tmp = Path(tempfile.mkdtemp(prefix="rea-audio-"))
+    audio_out = tmp / "audio.m4a"
     try:
-        raw = _http_text(url)
-        segs = parse_json3(raw) if url.split("?")[0].endswith(".json3") or raw.lstrip().startswith("{") else parse_vtt(raw)
-        return (source, segs) if segs else ("none", [])
+        dl = _run([
+            YT_DLP, "--no-warnings", "--no-playlist", "-q",
+            "-f", "ba[ext=m4a]/bestaudio",
+            "-o", str(tmp / "audio"), url,
+        ], timeout=120)
+        audio_file = next(tmp.glob("audio.*"), None)
+        if not audio_file or not audio_file.exists():
+            return []
+        from faster_whisper import WhisperModel
+        model = WhisperModel("tiny", device="cpu", compute_type="int8")
+        segments, _ = model.transcribe(str(audio_file), language=language, beam_size=1)
+        segs: list[Segment] = []
+        for s in segments:
+            text = s.text.strip()
+            if text:
+                segs.append(Segment(start=round(s.start, 2), end=round(s.end, 2), text=text))
+        return segs
     except Exception:
-        return "none", []
+        return []
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def fetch_transcript(meta: dict, url: str, language: str = "id") -> tuple[str, list[Segment]]:
+    picked = _pick_caption(meta)
+    if picked:
+        source, caption_url = picked
+        try:
+            raw = _http_text(caption_url)
+            segs = parse_json3(raw) if caption_url.split("?")[0].endswith(".json3") or raw.lstrip().startswith("{") else parse_vtt(raw)
+            if segs:
+                return source, segs
+        except Exception:
+            pass
+    
+    # Fallback to faster-whisper audio transcription
+    whisper_segs = transcribe_audio_whisper(url, language)
+    if whisper_segs:
+        return "whisper-audio", whisper_segs
+
+    return "none", []
 
 
 def _words(text: str) -> list[str]:
@@ -168,7 +198,6 @@ def _words(text: str) -> list[str]:
 
 
 def build_hook(segments: list[Segment], language: str = "id") -> dict:
-    """Score the opening: first 3s / first 10s, curiosity gap, address, numbers."""
     if not segments:
         return {"text": "", "first_3s": "", "first_10s": "", "score": 0, "signals": [], "words_per_second": 0}
 
@@ -213,7 +242,6 @@ def build_hook(segments: list[Segment], language: str = "id") -> dict:
 
 
 def detect_pacing(url: str, max_seconds: int = 60) -> dict:
-    """Scene-cut density from the opening N seconds (best effort)."""
     tmp = Path(tempfile.mkdtemp(prefix="rea-"))
     out = tmp / "clip.mp4"
     try:
@@ -248,7 +276,7 @@ def detect_pacing(url: str, max_seconds: int = 60) -> dict:
 
 def analyze(url: str, deep: bool = False, language: str = "id") -> dict:
     meta = fetch_metadata(url)
-    source, segments = fetch_transcript(meta)
+    source, segments = fetch_transcript(meta, url, language)
     a = Analysis(
         url=url,
         platform=_platform(url),
@@ -298,7 +326,6 @@ HOOK_TEMPLATES = {
 
 
 def generate_ideas(topic: str, language: str = "id", hooks: list[str] | None = None, count: int = 10) -> list[dict]:
-    """Hook ideas grounded in templates plus any analysed competitor hooks."""
     lang = "id" if language.lower().startswith("id") else "en"
     out: list[dict] = []
     for i, tpl in enumerate(HOOK_TEMPLATES[lang][:count]):
